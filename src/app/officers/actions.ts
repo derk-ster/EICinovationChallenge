@@ -169,3 +169,46 @@ export async function deleteAnnouncementAction(form: FormData) {
   if (id.success) await getStore().deleteAnnouncement(id.data, admin.id);
   refresh();
 }
+
+const officerSchema = z.object({
+  email: z.email("Enter a valid email.").transform((v) => v.trim().toLowerCase()),
+  displayName: z.string().trim().min(1, "Add a name.").max(80),
+  role: z.enum(["judge", "admin"]),
+  password: z.string().min(10, "Use at least 10 characters.").max(72),
+});
+
+export async function addOfficerAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = officerSchema.safeParse({
+    email: String(form.get("email") ?? "").trim(),
+    displayName: form.get("displayName"),
+    role: form.get("role"),
+    password: form.get("password"),
+  });
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const i of parsed.error.issues) errors[String(i.path[0])] ??= i.message;
+    return { ok: false, message: "Check the highlighted fields.", errors };
+  }
+  const { addOfficer } = await import("@/lib/server/officers");
+  const r = await addOfficer({ ...parsed.data, addedBy: admin.id });
+  if (!r.ok) return { ok: false, message: r.error };
+  refresh();
+  return { ok: true, message: `${parsed.data.displayName} can now sign in with ${parsed.data.email} and the temporary password you set.` };
+}
+
+export async function updateOfficerAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success || id.data === admin.id) return; // admins can't demote or deactivate themselves
+  const role = form.get("role");
+  const active = form.get("active");
+  const { updateOfficer } = await import("@/lib/server/officers");
+  await updateOfficer({
+    id: id.data,
+    role: role === "admin" || role === "judge" ? role : undefined,
+    active: active === "1" ? true : active === "0" ? false : undefined,
+    updatedBy: admin.id,
+  });
+  refresh();
+}

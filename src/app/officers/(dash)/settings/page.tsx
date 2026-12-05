@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { getStore } from "@/lib/server/store";
 import { Badge, PageTitle } from "@/components/officers/ui";
 import { AnnouncementForm, SettingsForm } from "@/components/officers/SettingsForms";
+import { OfficerManager } from "@/components/officers/OfficerManager";
 import { LocalDate } from "@/components/ui/LocalDate";
 
 export default function SettingsPage() {
@@ -14,7 +15,7 @@ export default function SettingsPage() {
 }
 
 async function Settings() {
-  await requireAdmin();
+  const me = await requireAdmin();
   const store = getStore();
   const [settings, announcements, officers, audit] = await Promise.all([
     store.getSettings(),
@@ -58,23 +59,7 @@ async function Settings() {
           </section>
           <section>
             <h2 className="t-h3 mb-4">Officers</h2>
-            <ul className="divide-y divide-rule border-y border-rule">
-              {officers.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <span>
-                    <span className="font-semibold">{o.displayName}</span>
-                    <span className="block t-small text-stone">{o.email}</span>
-                  </span>
-                  <span className="flex gap-2">
-                    <Badge tone={o.role === "admin" ? "info" : "neutral"}>{o.role === "admin" ? "Administrator" : "Judge"}</Badge>
-                    {!o.active && <Badge tone="bad">Inactive</Badge>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 t-small text-stone">
-              Add or deactivate officers with <code className="bg-paper-2 px-1">npm run officer -- add</code> (see README).
-            </p>
+            <OfficerManager officers={officers} meId={me.id} />
           </section>
           <section>
             <h2 className="t-h3 mb-4">Recent activity</h2>
