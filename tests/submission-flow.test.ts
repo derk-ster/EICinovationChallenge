@@ -207,3 +207,29 @@ describe("judging storage", () => {
     expect(await getStore().listScores({ judgeId: "j2" })).toHaveLength(1);
   });
 });
+
+describe("deletion requests", () => {
+  it("removes an entry, its scores and its private files", async () => {
+    await open({ requireEmailVerification: false });
+    const c = { ownerHash: owner, verifiedEmail: null };
+    const bytes = new TextEncoder().encode("prototype-bytes");
+    const init = await initUpload({ kind: "prototype", fileName: "sketch.png", size: bytes.length }, c);
+    if (!init.ok) throw new Error(init.error);
+    const up = await getStore().getUpload(init.data.uploadId);
+    await writeLocalUpload(up!.storagePath, new Blob([bytes]).stream(), up!.declaredSize);
+    await completeUpload(init.data.uploadId, owner);
+    const r = await submitEntry(
+      entry({ materials: { prototype: { source: "file", uploadId: init.data.uploadId }, video: { source: "link", url: "https://youtu.be/xyz" } } }),
+      ctx(null),
+    );
+    expect(r.ok).toBe(true);
+    const [s] = await getStore().listAllSubmissions(true);
+    await getStore().saveScore({ submissionId: s.id, judgeId: "j1", scores: { innovation: 1, problemSolution: 1, prototypeExecution: 1, businessPotential: 1, presentation: 1, research: 1 }, comments: null, status: "submitted" });
+    await getStore().deleteSubmission(s.id, "admin");
+    expect(await getStore().listAllSubmissions(true)).toHaveLength(0);
+    expect(await getStore().listScores({ submissionId: s.id })).toHaveLength(0);
+    expect(await getStore().getUpload(init.data.uploadId)).toBeNull();
+    const { existsSync } = await import("node:fs");
+    expect(existsSync(path.join(dir, "uploads", up!.storagePath))).toBe(false);
+  });
+});

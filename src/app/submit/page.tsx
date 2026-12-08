@@ -87,6 +87,12 @@ async function SubmitContent() {
           <p className="mt-6 t-small text-stone">
             Before you start, have your mockup or prototype and your 2–3 minute video ready (as files or links).
           </p>
+          <p className="mt-3 t-small text-stone">
+            Your information stays private to EIC officers.{" "}
+            <Link href="/privacy" className="underline underline-offset-4 hover:text-forest">
+              Privacy policy
+            </Link>
+          </p>
         </div>
       </header>
   );

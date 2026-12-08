@@ -212,3 +212,12 @@ export async function updateOfficerAction(form: FormData) {
   });
   refresh();
 }
+
+export async function deleteSubmissionAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return;
+  if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "DELETE") return;
+  await getStore().deleteSubmission(id.data, admin.id);
+  redirect("/officers/entries");
+}

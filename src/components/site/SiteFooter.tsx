@@ -25,6 +25,7 @@ export function SiteFooter() {
           <Link className="focus-light hover:text-paper" href="/guidelines#rules">Rules</Link>
           <Link className="focus-light hover:text-paper" href="/faq">FAQ</Link>
           <Link className="focus-light hover:text-paper" href="/submit">Submit</Link>
+          <Link className="focus-light hover:text-paper" href="/privacy">Privacy policy</Link>
         </nav>
         <div className="md:col-span-3 space-y-6">
           <EffectsToggle />

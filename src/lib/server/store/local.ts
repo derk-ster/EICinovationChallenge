@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { appendFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -382,6 +382,20 @@ export function createLocalStore(): DataStore {
 
     listAllSubmissions: (includeTest) =>
       read((db) => db.submissions.filter((s) => includeTest || !s.isTest).map(stripSubmission)),
+
+    deleteSubmission: (id, officerId) =>
+      mutate(async (db) => {
+        const sub = db.submissions.find((x) => x.id === id);
+        if (!sub) throw new StoreError("not_found", "Submission not found.");
+        const uploadIds = new Set(sub.assets.map((a) => a.uploadId).filter(Boolean));
+        for (const u of db.uploads.filter((x) => uploadIds.has(x.id))) {
+          await rm(path.join(localUploadsDir(), path.dirname(u.storagePath)), { recursive: true, force: true });
+        }
+        db.uploads = db.uploads.filter((x) => !uploadIds.has(x.id));
+        db.scores = db.scores.filter((x) => x.submissionId !== id);
+        db.submissions = db.submissions.filter((x) => x.id !== id);
+        db.audit.push(auditRow(officerId, "submission.delete", sub.reference, {}));
+      }),
 
     setEligibility: (id, status, note, officerId) =>
       mutate((db) => {

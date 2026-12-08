@@ -136,6 +136,8 @@ export interface DataStore {
   getSubmission(id: string): Promise<Submission | null>;
   listAllSubmissions(includeTest: boolean): Promise<Submission[]>;
   setEligibility(id: string, status: EligibilityStatus, note: string | null, officerId: string): Promise<void>;
+  /** Permanently removes an entry, its team, scores and private files (withdrawal / deletion requests). */
+  deleteSubmission(id: string, officerId: string): Promise<void>;
 
   listScores(filter: { submissionId?: string; judgeId?: string }): Promise<ScoreRecord[]>;
   saveScore(r: {

@@ -407,6 +407,28 @@ export function createSupabaseStore(): DataStore {
       return (data ?? []).map(rowToSubmission);
     },
 
+    async deleteSubmission(id, officerId) {
+      const { data: sub, error } = await admin
+        .from("submissions")
+        .select("reference, submission_assets(upload_id, uploads(storage_path))")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) fail(error, "Loading submission");
+      if (!sub) throw new StoreError("not_found", "Submission not found.");
+      const assets = (sub.submission_assets ?? []) as any[];
+      const paths = assets.map((a) => a.uploads?.storage_path).filter(Boolean) as string[];
+      const uploadIds = assets.map((a) => a.upload_id).filter(Boolean) as string[];
+      if (paths.length) {
+        const rm = await admin.storage.from(bucket).remove(paths);
+        if (rm.error) fail(rm.error, "Deleting files");
+      }
+      // Team members, assets and scores are removed by ON DELETE CASCADE.
+      const del = await admin.from("submissions").delete().eq("id", id);
+      if (del.error) fail(del.error, "Deleting submission");
+      if (uploadIds.length) await admin.from("uploads").delete().in("id", uploadIds);
+      await audit(officerId, "submission.delete", sub.reference, {});
+    },
+
     async setEligibility(id, status, note, officerId) {
       const { error, count } = await admin
         .from("submissions")

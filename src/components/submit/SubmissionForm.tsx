@@ -558,6 +558,12 @@ function ReviewStep({ state, set, errors, goTo }: { state: FormState; set: SetFn
             unchecked does not affect judging.
           </span>
         </Checkbox>
+        <p className="t-small text-stone">
+          Your entry is only used to run this competition, is visible only to EIC officers, and is never sold or shared.{" "}
+          <a href="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-forest">
+            Privacy policy
+          </a>
+        </p>
       </div>
     </>
   );

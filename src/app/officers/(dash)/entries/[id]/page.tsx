@@ -10,6 +10,7 @@ import { getStore } from "@/lib/server/store";
 import { Badge, EligibilityBadge, FlagBadges, flagLabels } from "@/components/officers/ui";
 import { EligibilityForm } from "@/components/officers/EligibilityForm";
 import { ScoreForm } from "@/components/officers/ScoreForm";
+import { DeleteEntry } from "@/components/officers/DeleteEntry";
 import { LocalDate } from "@/components/ui/LocalDate";
 
 export default function EntryPage({ params }: { params: Promise<{ id: string }> }) {
@@ -243,6 +244,11 @@ async function Entry({ params }: { params: Promise<{ id: string }> }) {
               </div>
             )}
           </Section>
+          {isAdmin && (
+            <Section title="Delete entry">
+              <DeleteEntry id={s.id} reference={s.reference} />
+            </Section>
+          )}
         </aside>
       </div>
     </>
