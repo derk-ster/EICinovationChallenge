@@ -66,8 +66,11 @@ export function OfficerManager({ officers, meId }: { officers: Officer[]; meId: 
         </fieldset>
         <div>
           <label htmlFor="off-pass" className="t-small font-semibold">Temporary password</label>
-          <input id="off-pass" name="password" type="text" required minLength={10} autoComplete="off" className={`${inputBase} mt-1 py-2.5`} aria-invalid={!!e.password || undefined} />
-          <p className="mt-1 t-small text-stone">At least 10 characters. Share it with them privately; they sign in at /officers/login.</p>
+          <input id="off-pass" name="password" type="text" autoComplete="off" className={`${inputBase} mt-1 py-2.5`} aria-invalid={!!e.password || undefined} />
+          <p className="mt-1 t-small text-stone">
+            At least 10 characters; share it with them privately. If you already created their login in Supabase, leave this
+            blank to keep the password you set there. They sign in at /officers/login.
+          </p>
           {e.password && <p className="mt-1 t-small font-medium text-danger">{e.password}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">

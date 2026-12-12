@@ -174,7 +174,12 @@ const officerSchema = z.object({
   email: z.email("Enter a valid email.").transform((v) => v.trim().toLowerCase()),
   displayName: z.string().trim().min(1, "Add a name.").max(80),
   role: z.enum(["judge", "admin"]),
-  password: z.string().min(10, "Use at least 10 characters.").max(72),
+  // Blank = link an existing login (for example one made in Supabase) without changing its password.
+  password: z
+    .string()
+    .max(72)
+    .transform((v) => v || undefined)
+    .refine((v) => v === undefined || v.length >= 10, "Use at least 10 characters, or leave it blank."),
 });
 
 export async function addOfficerAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -183,7 +188,7 @@ export async function addOfficerAction(_prev: ActionState, form: FormData): Prom
     email: String(form.get("email") ?? "").trim(),
     displayName: form.get("displayName"),
     role: form.get("role"),
-    password: form.get("password"),
+    password: String(form.get("password") ?? ""),
   });
   if (!parsed.success) {
     const errors: Record<string, string> = {};
@@ -194,7 +199,12 @@ export async function addOfficerAction(_prev: ActionState, form: FormData): Prom
   const r = await addOfficer({ ...parsed.data, addedBy: admin.id });
   if (!r.ok) return { ok: false, message: r.error };
   refresh();
-  return { ok: true, message: `${parsed.data.displayName} can now sign in with ${parsed.data.email} and the temporary password you set.` };
+  return {
+    ok: true,
+    message: parsed.data.password
+      ? `${parsed.data.displayName} can now sign in with ${parsed.data.email} and the temporary password you set.`
+      : `${parsed.data.displayName} can now sign in with ${parsed.data.email} and their existing password.`,
+  };
 }
 
 export async function updateOfficerAction(form: FormData) {

@@ -18,11 +18,13 @@ export async function addOfficer(input: {
   email: string;
   displayName: string;
   role: OfficerRole;
-  password: string;
+  /** Optional when a login already exists (for example one created in the Supabase dashboard). */
+  password?: string;
   addedBy: string;
 }): Promise<OfficerResult> {
   const email = input.email.toLowerCase();
   if (backend() === "local") {
+    if (!input.password) return { ok: false, error: "Set a temporary password." };
     await upsertLocalOfficer({
       email,
       displayName: input.displayName,
@@ -34,9 +36,20 @@ export async function addOfficer(input: {
     const sb = supabaseAdmin();
     const { data: existing } = await sb.from("officers").select("id").eq("email", email).maybeSingle();
     if (existing) return { ok: false, error: "That email is already an officer. Change their role or reactivate them in the list instead." };
-    const created = await sb.auth.admin.createUser({ email, password: input.password, email_confirm: true });
-    let userId = created.data.user?.id ?? null;
-    if (created.error) {
+    let userId: string | null = null;
+    if (!input.password) {
+      // No password given: link a login that already exists and leave its password alone.
+      userId = await findAuthUserId(email);
+      if (!userId)
+        return { ok: false, error: "No login exists for that email yet. Set a temporary password to create one." };
+      const conf = await sb.auth.admin.updateUserById(userId, { email_confirm: true });
+      if (conf.error) return { ok: false, error: `Couldn’t confirm the existing login: ${conf.error.message}` };
+    }
+    const created = input.password
+      ? await sb.auth.admin.createUser({ email, password: input.password, email_confirm: true })
+      : null;
+    if (created) userId = created.data.user?.id ?? null;
+    if (created?.error) {
       if (!/already|registered|exists/i.test(created.error.message))
         return { ok: false, error: `Supabase couldn’t create the login: ${created.error.message}` };
       // A login already exists for this email (for example a student account): link it and set the password.
