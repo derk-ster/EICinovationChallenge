@@ -103,7 +103,9 @@ Nothing has been deployed and no paid services were enabled. These steps need so
 
 1. Create a Supabase project (the Free plan works; it limits files to 50 MB).
 2. Apply the schema: either paste `supabase/migrations/20261126000000_initial_schema.sql` into the SQL editor and run it, or use the Supabase CLI (`supabase link` then `supabase db push`). This creates the tables, row-level security policies, the `create_submission` and `check_rate_limit` functions, and the private `submission-files` bucket.
-3. **Email verification codes**: in Authentication → Email Templates → *Magic Link*, include `{{ .Token }}` so students receive a 6-digit code, for example: `Your EIC Innovation Challenge code is {{ .Token }}`. For reliable delivery to school inboxes, configure custom SMTP (Authentication → SMTP); Supabase's built-in sender is heavily rate-limited.
+3. **Email verification codes**: in Authentication → Email Templates → *Magic Link*, include `{{ .Token }}` so students receive a 6-digit code, for example: `Your EIC Innovation Challenge code is {{ .Token }}`. Custom SMTP (Authentication → Emails → SMTP Settings) is **required** before turning verification on: Supabase's built-in sender only delivers to members of the Supabase project team and allows a few emails an hour, so students never receive a code. Until SMTP is set up, keep “Require email verification” off in the officer settings; entries are then marked “not verified” for review.
+
+   Share only the production address (`https://ei-cinovation-challenge.vercel.app`). The other `*.vercel.app` addresses Vercel lists for the project are behind Vercel Authentication and show visitors a “Request Sent” page.
 4. Authentication → URL Configuration: set the Site URL to the deployed domain.
 5. Keep email sign-ups enabled (Authentication → Providers → Email). Verification codes create student auth users; those users have no dashboard access, because officer access comes only from the `officers` table.
 

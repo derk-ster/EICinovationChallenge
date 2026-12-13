@@ -269,7 +269,18 @@ export function createSupabaseStore(): DataStore {
     async sendVerificationCode(email) {
       // Requires the Supabase "Magic Link" email template to include {{ .Token }} (see README).
       const { error } = await anon.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-      if (error) throw new StoreError("verification_failed", "We couldn’t send a code to that address. Try again in a minute.");
+      if (error) {
+        // Logged without the address. "email_address_not_authorized" means Supabase's built-in
+        // mailer is still in use, which only delivers to project team members: set up custom SMTP
+        // or turn off email verification in the officer settings.
+        console.error("verification email failed", error.code ?? error.status, error.message.replace(email, "<email>"));
+        throw new StoreError(
+          "verification_failed",
+          error.code === "over_email_send_rate_limit"
+            ? "Too many codes have been sent in the last hour. Wait a bit and try again, or contact the EIC officers."
+            : "We couldn’t send a code to that address right now. Try again later, or contact the EIC officers.",
+        );
+      }
     },
 
     async checkVerificationCode(email, code) {

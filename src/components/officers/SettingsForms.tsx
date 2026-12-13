@@ -95,7 +95,7 @@ export function SettingsForm({ settings }: { settings: CompetitionSettings }) {
           <input id="set-domains" name="allowedEmailDomains" defaultValue={settings.allowedEmailDomains.join(", ")} className={`${inputBase} mt-2 py-2.5`} aria-invalid={!!e.allowedEmailDomains || undefined} />
           {e.allowedEmailDomains && <p className="mt-1 t-small font-medium text-danger">{e.allowedEmailDomains}</p>}
         </div>
-        <Toggle name="requireEmailVerification" label="Require email verification" defaultChecked={settings.requireEmailVerification} hint="Students confirm a 6-digit code sent to their school email. Strongly recommended to prevent duplicate or fake entries." />
+        <Toggle name="requireEmailVerification" label="Require email verification" defaultChecked={settings.requireEmailVerification} hint="Students confirm a 6-digit code sent to their school email. Only turn this on after custom SMTP is set up in Supabase: its built-in mailer only delivers to project team members. When off, entries are marked “not verified” for review." />
         <div className="max-w-xs">
           <label htmlFor="set-minJudges" className="font-semibold">
             Score sheets required per entry
